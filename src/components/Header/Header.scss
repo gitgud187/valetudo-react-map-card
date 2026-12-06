@@ -11,8 +11,19 @@
     align-items: flex-start;
   }
 
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  &__top--two-actions &__title-wrapper {
+    @include padding-start(4.25rem); // Balance for the two right-hand buttons
+  }
+
   &__title-wrapper {
     flex: 1;
+    min-width: 0; // let a long device name shrink instead of wrapping onto several lines
     text-align: center;
 
     @include padding-start(2rem); // Balance for settings button
@@ -48,10 +59,28 @@
   }
 
   &__title {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.35em;
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
     color: var(--text-primary, #1a1a1a);
+  }
+
+  &__title-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__title-version {
+    flex-shrink: 0;
+    font-size: 0.6em;
+    font-weight: 400;
+    opacity: 0.45;
   }
 
   &__status {

@@ -1,4 +1,4 @@
-import { Settings, Clock, Scan, ShieldAlert } from 'lucide-react';
+import { Settings, Clock, Scan, ShieldAlert, Gamepad2 } from 'lucide-react';
 import type { HassEntity } from '../../types/homeassistant';
 import {
   BATTERY_EMPTY_ICON_SVG,
@@ -24,6 +24,8 @@ interface ValetudoHeaderProps {
   restrictionsMode?: boolean;
   onRestrictionsToggle?: () => void;
   onSettingsClick?: () => void;
+  /** Opens in a new tab when the gamepad button is pressed. The button is hidden when unset. */
+  manualControlUrl?: string;
   language?: SupportedLanguage;
 }
 
@@ -36,6 +38,7 @@ export function ValetudoHeader({
   restrictionsMode,
   onRestrictionsToggle,
   onSettingsClick,
+  manualControlUrl,
   language,
 }: ValetudoHeaderProps) {
   const { t } = useTranslation(language);
@@ -74,7 +77,7 @@ export function ValetudoHeader({
 
   return (
     <div className="header">
-      <div className="header__top">
+      <div className={`header__top${manualControlUrl && onSettingsClick ? ' header__top--two-actions' : ''}`}>
         {onRestrictionsToggle && (
           <button
             className={`header__restrictions-btn${restrictionsMode ? ' header__restrictions-btn--active' : ''}`}
@@ -88,14 +91,32 @@ export function ValetudoHeader({
         )}
         <div className="header__title-wrapper">
           <h2 className="header__title">
-            {deviceName} <span style={{ fontSize: '0.6em', opacity: 0.45, fontWeight: 400 }}>{__APP_VERSION__}</span>
+            <span className="header__title-text" title={deviceName}>
+              {deviceName}
+            </span>
+            <span className="header__title-version">{__APP_VERSION__}</span>
           </h2>
           <p className="header__status">{statusText}</p>
         </div>
-        {onSettingsClick && (
-          <button className="header__settings-btn" onClick={onSettingsClick} type="button" aria-label="Settings">
-            <Settings />
-          </button>
+        {(manualControlUrl || onSettingsClick) && (
+          <div className="header__actions">
+            {manualControlUrl && (
+              <button
+                className="header__settings-btn"
+                onClick={() => window.open(manualControlUrl, '_blank', 'noopener')}
+                type="button"
+                aria-label="Manual control"
+                title="Manual control"
+              >
+                <Gamepad2 />
+              </button>
+            )}
+            {onSettingsClick && (
+              <button className="header__settings-btn" onClick={onSettingsClick} type="button" aria-label="Settings">
+                <Settings />
+              </button>
+            )}
+          </div>
         )}
       </div>
 

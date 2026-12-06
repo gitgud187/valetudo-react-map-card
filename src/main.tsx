@@ -212,6 +212,10 @@ class ValetudoVacuumMapCard extends HTMLElement {
         selector: { text: { type: 'url' } },
       },
       {
+        name: 'manual_control_url',
+        selector: { text: { type: 'url' } },
+      },
+      {
         type: 'expandable',
         name: 'advanced_overrides',
         flatten: true,
@@ -279,6 +283,7 @@ class ValetudoVacuumMapCard extends HTMLElement {
       theme: 'Theme',
       language: 'Language',
       valetudo_url: 'Valetudo URL (for direct REST saves)',
+      manual_control_url: 'Manual control URL (gamepad button)',
       map_entity: 'Map entity (camera.*)',
       fan_entity: 'Fan speed entity (select.*)',
       water_entity: 'Water grade entity (select.*)',
@@ -296,10 +301,13 @@ class ValetudoVacuumMapCard extends HTMLElement {
         'Open Valetudo web UI → Robot Settings → Connectivity → MQTT → Identifier. Example: HarshSillyPigeon. Required for room and zone cleaning via MQTT.',
       valetudo_url:
         'Optional. Override the robot URL for direct REST calls (restrictions, mapping). If left empty, the card auto-detects the IP from the Wi-Fi sensor entity. Set this only if auto-detection fails (e.g. the robot IP changes or the Wi-Fi entity is unavailable).',
+      manual_control_url:
+        'Optional. Shows a gamepad button in the header that opens this URL in a new tab, e.g. https://valetudo.example.com/#/robot/manual_control.',
       robot_size: 'Multiplier for the robot icon radius. Default: 1.0',
       charger_size: 'Multiplier for the charger icon radius. Default: 1.0',
       path_width: 'Multiplier for the robot travel path line width. Default: 1.0',
-      map_max_height: 'Cap the map display height (aspect ratio preserved). Leave empty for full width.',
+      map_max_height:
+        'Cap the map display height (aspect ratio preserved). Leave empty for full width. In YAML a CSS length such as max(200px, calc(100svh - 500px)) also works.',
       map_rotate:
         'Rotate the map clockwise to fix sensor orientation. Room taps, zones and restrictions follow the rotation.',
     };

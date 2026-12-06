@@ -115,7 +115,7 @@ interface ValetudoMapCanvasProps {
   chargerSize?: number;
   pathWidth?: number;
   /** Max display height of the map canvas in px (aspect preserved). Default: unset (fill width). */
-  mapMaxHeight?: number;
+  mapMaxHeight?: number | string;
   /** Rotate the rendered map clockwise by 0/90/180/270 degrees. Default: 0. */
   mapRotate?: MapRotate;
 }

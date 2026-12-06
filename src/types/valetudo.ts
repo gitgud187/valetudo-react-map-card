@@ -31,6 +31,11 @@ export interface ValetudoHassConfig {
    * Example: http://192.168.0.162
    */
   valetudo_url?: string;
+  /**
+   * URL opened by the gamepad button in the card header (e.g. the Valetudo manual control page:
+   * https://valetudo.example.com/#/robot/manual_control). The button is hidden when unset.
+   */
+  manual_control_url?: string;
   // Optional overrides for non-standard entity naming
   map_entity?: string;
   fan_entity?: string;
@@ -46,8 +51,11 @@ export interface ValetudoHassConfig {
   robot_size?: number; // multiplier, default 1.0
   charger_size?: number; // multiplier, default 1.0
   path_width?: number; // multiplier, default 1.0
-  /** Max display height of the map canvas in px (aspect preserved). Default: unset (fill width). */
-  map_max_height?: number;
+  /**
+   * Max display height of the map canvas (aspect preserved). A number is px; a string is any CSS length,
+   * e.g. `max(200px, calc(100svh - 500px))`. Default: unset (fill width).
+   */
+  map_max_height?: number | string;
   /** Rotate the rendered map clockwise by 0/90/180/270 degrees. Default: 0. */
   map_rotate?: 0 | 90 | 180 | 270;
 }

@@ -361,6 +361,7 @@ export function ValetudoVacuumCard({ hass, config }: ValetudoVacuumCardProps) {
             restrictionsMode={isRestrictionsMode}
             onRestrictionsToggle={handleRestrictionsToggle}
             onSettingsClick={() => setSettingsOpen(true)}
+            manualControlUrl={config.manual_control_url}
             language={language}
           />
 
