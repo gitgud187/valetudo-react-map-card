@@ -89,6 +89,23 @@
     color: var(--text-secondary, #666);
   }
 
+  &__status-battery {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-start: 0.5rem;
+    vertical-align: middle;
+
+    &::before {
+      content: '·';
+      margin-inline-end: 0.25rem;
+    }
+
+    .header__stat-icon svg {
+      scale: 0.75;
+    }
+  }
+
   &__progress {
     margin: 0 auto;
     max-width: 12.5rem;

@@ -67,6 +67,8 @@ export function ValetudoHeader({
   const currentTimeSec = currentStatsTimeEntity ? Number(currentStatsTimeEntity.state) : NaN;
   const showCurrentStats = isActive && !isNaN(currentAreaCm) && !isNaN(currentTimeSec) && currentAreaCm > 0;
 
+  const hasBattery = batteryLevel !== null && !isNaN(batteryLevel);
+
   const getBatteryIcon = () => {
     if (batteryLevel === null || isNaN(batteryLevel)) return null;
     if (batteryLevel >= 80) return BATTERY_FULL_ICON_SVG;
@@ -96,7 +98,15 @@ export function ValetudoHeader({
             </span>
             <span className="header__title-version">{__APP_VERSION__}</span>
           </h2>
-          <p className="header__status">{statusText}</p>
+          <p className="header__status">
+            {statusText}
+            {hasBattery && (
+              <span className="header__status-battery">
+                <span className="header__stat-icon">{getBatteryIcon()}</span>
+                <span className="header__stat-value">{batteryLevel}%</span>
+              </span>
+            )}
+          </p>
         </div>
         {(manualControlUrl || onSettingsClick) && (
           <div className="header__actions">
@@ -120,14 +130,8 @@ export function ValetudoHeader({
         )}
       </div>
 
-      {(batteryLevel !== null && !isNaN(batteryLevel)) || showCurrentStats ? (
+      {showCurrentStats ? (
         <div className="header__stats">
-          {batteryLevel !== null && !isNaN(batteryLevel) && (
-            <div className="header__stat">
-              <span className="header__stat-icon">{getBatteryIcon()}</span>
-              <span className="header__stat-value">{batteryLevel}%</span>
-            </div>
-          )}
           {showCurrentStats && (
             <>
               <div className="header__stat">
