@@ -26632,7 +26632,7 @@ function sC({
       /* @__PURE__ */ f.jsxs("div", { className: "header__title-wrapper", children: [
         /* @__PURE__ */ f.jsxs("h2", { className: "header__title", children: [
           /* @__PURE__ */ f.jsx("span", { className: "header__title-text", title: l, children: l }),
-          /* @__PURE__ */ f.jsx("span", { className: "header__title-version", children: "v1.18.0" })
+          /* @__PURE__ */ f.jsx("span", { className: "header__title-version", children: "v1.18.1" })
         ] }),
         /* @__PURE__ */ f.jsxs("p", { className: "header__status", children: [
           z,
