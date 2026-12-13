@@ -45,12 +45,23 @@ export interface ThemeColors {
   toggleActiveShadowColor: string;
 }
 
+/** Colours the map canvas draws with. Themes without one keep the built-in map colours. */
+export interface MapPalette {
+  floor: string;
+  wall: string;
+  robot: string;
+  charger: string;
+  /** Zone selection and the zone being cleaned */
+  zone: string;
+}
+
 export interface Theme {
   name: string;
   colors: ThemeColors;
+  map?: MapPalette;
 }
 
-export type ThemeType = 'light' | 'dark' | 'custom';
+export type ThemeType = 'light' | 'dark' | 'custom' | 'bento';
 
 export interface CustomThemeConfig extends Partial<ThemeColors> {
   base?: 'light' | 'dark'; // Which theme to extend from

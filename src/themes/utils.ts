@@ -1,6 +1,7 @@
 import type { Theme, ThemeColors, CustomThemeConfig, ThemeType } from './types';
 import { lightTheme } from './light';
 import { darkTheme } from './dark';
+import { bentoTheme } from './bento';
 
 /**
  * Get a theme by type
@@ -11,6 +12,8 @@ export function getTheme(themeType: ThemeType, customConfig?: CustomThemeConfig)
       return lightTheme;
     case 'dark':
       return darkTheme;
+    case 'bento':
+      return bentoTheme;
     case 'custom':
       return createCustomTheme(customConfig || {});
     default:

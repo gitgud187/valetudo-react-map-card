@@ -1,0 +1,72 @@
+// theme: bento — flat dark surfaces, round icon buttons, one soft blue accent.
+// Scoped to the bento theme only; light, dark and custom keep their look.
+.dreame-vacuum-card--bento {
+  border-radius: var(--ha-card-border-radius, 18px);
+  box-shadow: none;
+
+  .header__title-version {
+    display: none;
+  }
+
+  .header__restrictions-btn,
+  .header__settings-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    box-shadow: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+  }
+
+  .cleaning-mode-button,
+  .mode-tabs,
+  .action-buttons__dock {
+    background: var(--surface-bg);
+    border: none;
+    box-shadow: none;
+    border-radius: 14px;
+  }
+
+  .mode-tabs__button--active {
+    background: var(--accent-bg);
+    color: #e3f2fd;
+    box-shadow: none;
+  }
+
+  .action-buttons__clean {
+    background: var(--accent-color);
+    color: var(--text-primary-invert);
+    border: none;
+    box-shadow: none;
+    border-radius: 14px;
+
+    svg {
+      color: var(--text-primary-invert);
+      stroke: currentcolor;
+    }
+  }
+
+  .valetudo-map-canvas__zoom-controls button,
+  .valetudo-map-canvas__iterations-btn {
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+  }
+
+  // zone selection in the accent colour (orange is kept for lights on the dashboard)
+  .valetudo-map-canvas__zone-drag,
+  .valetudo-map-canvas__widget-zone {
+    background: rgba(144, 202, 249, 0.18);
+    border-color: rgba(144, 202, 249, 0.9);
+  }
+
+  .valetudo-map-canvas__widget-zone::after {
+    color: rgba(144, 202, 249, 0.9);
+  }
+
+  .valetudo-map-canvas__widget-zone-resize {
+    background: rgba(144, 202, 249, 0.9);
+  }
+}

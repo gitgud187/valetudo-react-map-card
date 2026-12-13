@@ -43,7 +43,12 @@ export interface ValetudoHassConfig {
   battery_entity?: string;
   segments_entity?: string;
   title?: string;
-  theme?: 'light' | 'dark' | 'custom';
+  theme?: 'light' | 'dark' | 'custom' | 'bento';
+  /**
+   * Colour per room, matched by the segment name set in Valetudo (case-insensitive), e.g.
+   * `{ Kitchen: '#e57373', 'Living Room': '#81c784' }`. Rooms not listed keep the built-in colours.
+   */
+  room_colors?: Record<string, string>;
   custom_theme?: CustomThemeConfig;
   language?: SupportedLanguage;
   default_mode?: CleaningSelectionMode;

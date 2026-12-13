@@ -80,7 +80,7 @@ valetudo_identifier: YourRobotIdentifier  # MQTT identifier (see Valetudo settin
 valetudo_url: http://192.168.0.xxx        # Robot IP — required for virtual restrictions
 title: Vacuum
 language: ru                              # Optional: en (default), de, ru, pl, it, nl, es, zh
-theme: light                              # Optional: light (default), dark, custom
+theme: light                              # Optional: light (default), dark, bento, custom
 default_mode: all                         # Optional: all (default), room, zone
 ```
 
@@ -237,8 +237,9 @@ Add the following automations for vacuum event notifications. Replace `valetudo_
 | `map_max_height`      | number \| string | Optional | Cap the map height. A number is px; in YAML a CSS length such as `max(200px, calc(100svh - 500px))` also works |
 | `title`               | string | Optional | Custom card title                                                  |
 | `map_entity`          | string | Optional | Camera entity for the map (auto-detected if omitted)               |
-| `theme`               | string | `light`  | `light`, `dark`, or `custom`                                       |
+| `theme`               | string | `light`  | `light`, `dark`, `bento`, or `custom`                              |
 | `custom_theme`        | object | Optional | Custom theme overrides (see Theming section)                       |
+| `room_colors`         | object | Optional | Colour per room, matched by the room name set in Valetudo (see Theming section) |
 | `language`            | string | `en`     | `en`, `de`, `ru`, `pl`, `it`, `nl`, `es`, `zh`                    |
 | `default_mode`        | string | `all`    | Default cleaning mode: `all`, `room`, `zone`                       |
 | `default_room_view`   | string | `map`    | Room selector view: `map` or `list`                                |
@@ -248,7 +249,22 @@ Add the following automations for vacuum event notifications. Replace `valetudo_
 ### Built-in themes
 
 ```yaml
-theme: light   # or dark
+theme: light   # or dark, or bento
+```
+
+`bento` is a flat dark theme for minimal dashboards: no borders or shadows, round icon buttons, one soft blue
+accent, and a map with light walls that reads on a dark card. The version label in the header is hidden.
+
+### Room colours
+
+Give rooms the same colours they have elsewhere on your dashboard. Names are matched case-insensitively against
+the room (segment) names set in Valetudo; rooms you leave out keep the built-in colours. Works with every theme.
+
+```yaml
+room_colors:
+  Living Room: '#81c784'
+  Kitchen: '#e57373'
+  Bedroom: '#7986cb'
 ```
 
 ### Custom theme

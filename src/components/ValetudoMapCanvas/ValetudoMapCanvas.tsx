@@ -5,6 +5,7 @@ import type { CleaningMode, Zone } from '../../types/homeassistant';
 import type { RestrictionsState, VirtualWall, RestrictedZone } from '../../types/valetudo';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { SupportedLanguage } from '../../i18n/locales';
+import type { MapPalette } from '../../themes';
 import './ValetudoMapCanvas.scss';
 
 // Segment color palette (4-color theorem friendly)
@@ -23,6 +24,20 @@ const PATH_COLOR = 'rgba(255, 255, 255, 0.85)';
 const CHARGER_COLOR = '#4CAF50';
 const ROBOT_COLOR = '#2196F3';
 const SCALE = 3; // px per map pixel
+const ZONE_COLOR = 'rgba(255, 152, 0, 1)';
+
+/** Same colour at another opacity; accepts #rgb, #rrggbb and rgb()/rgba(). */
+function withAlpha(color: string, alpha: number): string {
+  const hex = color.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hex) {
+    const h = hex[1].length === 3 ? [...hex[1]].map((c) => c + c).join('') : hex[1];
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  const rgb = color.match(/^rgba?\(([^,]+),([^,]+),([^,)]+)/i);
+  if (rgb) return `rgba(${rgb[1].trim()}, ${rgb[2].trim()}, ${rgb[3].trim()}, ${alpha})`;
+  return color;
+}
 
 /** Supported map rotations in degrees (clockwise). */
 export type MapRotate = 0 | 90 | 180 | 270;
@@ -79,13 +94,16 @@ function drawLayer(ctx: CanvasRenderingContext2D, layer: RawMapLayer, color: str
   }
 }
 
-function assignSegmentColors(layers: RawMapLayer[]): Map<string, string> {
+function assignSegmentColors(layers: RawMapLayer[], roomColors?: Record<string, string>): Map<string, string> {
+  const byName = new Map(Object.entries(roomColors ?? {}).map(([name, color]) => [name.trim().toLowerCase(), color]));
   const map = new Map<string, string>();
   let idx = 0;
   for (const layer of layers) {
     if (layer.type === 'segment' && layer.metaData.segmentId) {
       if (!map.has(layer.metaData.segmentId)) {
-        map.set(layer.metaData.segmentId, SEGMENT_COLORS[idx % SEGMENT_COLORS.length]);
+        const own = byName.get((layer.metaData.name ?? '').trim().toLowerCase());
+        // a room with its own colour still takes its turn in the palette, so the other rooms keep theirs
+        map.set(layer.metaData.segmentId, own ? withAlpha(own, 0.85) : SEGMENT_COLORS[idx % SEGMENT_COLORS.length]);
         idx++;
       }
     }
@@ -118,6 +136,10 @@ interface ValetudoMapCanvasProps {
   mapMaxHeight?: number | string;
   /** Rotate the rendered map clockwise by 0/90/180/270 degrees. Default: 0. */
   mapRotate?: MapRotate;
+  /** Theme colours for floor, walls, robot, charger and zones. Default: the built-in colours. */
+  palette?: MapPalette;
+  /** Colour per room name (case-insensitive). */
+  roomColors?: Record<string, string>;
 }
 
 // Stored state for coordinate conversion (filled during render)
@@ -145,6 +167,8 @@ export function ValetudoMapCanvas({
   pathWidth = 1,
   mapMaxHeight,
   mapRotate: mapRotateProp = 0,
+  palette,
+  roomColors,
 }: ValetudoMapCanvasProps) {
   // Normalize runtime config values: only 90/180/270 rotate, anything else renders unrotated
   const mapRotate: MapRotate =
@@ -337,16 +361,18 @@ export function ValetudoMapCanvas({
       ctx.rotate(-Math.PI / 2);
     }
 
-    const segColors = assignSegmentColors(mapData.layers);
+    const segColors = assignSegmentColors(mapData.layers, roomColors);
+    const floorColor = palette?.floor ?? FLOOR_COLOR;
+    const zoneColor = palette?.zone ?? ZONE_COLOR;
     const segIdToNumber = (sid: string): number => parseInt(sid, 10);
 
     for (const layer of mapData.layers) {
-      if (layer.type === 'floor') drawLayer(ctx, layer, FLOOR_COLOR, bb.minX, bb.minY);
+      if (layer.type === 'floor') drawLayer(ctx, layer, floorColor, bb.minX, bb.minY);
     }
     for (const layer of mapData.layers) {
       if (layer.type === 'segment') {
         const sid = layer.metaData.segmentId;
-        const baseColor = sid ? (segColors.get(sid) ?? FLOOR_COLOR) : FLOOR_COLOR;
+        const baseColor = sid ? (segColors.get(sid) ?? floorColor) : floorColor;
         const isSelected =
           sid && selectedRooms && selectedRooms.size > 0 ? selectedRooms.has(segIdToNumber(sid)) : true;
         const color = isSelected ? baseColor : baseColor.replace(/[\d.]+\)$/, '0.35)');
@@ -354,7 +380,7 @@ export function ValetudoMapCanvas({
       }
     }
     for (const layer of mapData.layers) {
-      if (layer.type === 'wall') drawLayer(ctx, layer, WALL_COLOR, bb.minX, bb.minY);
+      if (layer.type === 'wall') drawLayer(ctx, layer, palette?.wall ?? WALL_COLOR, bb.minX, bb.minY);
     }
 
     for (const entity of mapData.entities) {
@@ -387,7 +413,7 @@ export function ValetudoMapCanvas({
       ctx.shadowBlur = SCALE * 2;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, 2 * Math.PI);
-      ctx.fillStyle = CHARGER_COLOR;
+      ctx.fillStyle = palette?.charger ?? CHARGER_COLOR;
       ctx.fill();
       ctx.shadowColor = 'transparent';
       ctx.shadowBlur = 0;
@@ -423,7 +449,7 @@ export function ValetudoMapCanvas({
       // body
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, 2 * Math.PI);
-      ctx.fillStyle = ROBOT_COLOR;
+      ctx.fillStyle = palette?.robot ?? ROBOT_COLOR;
       ctx.fill();
       // white ring
       ctx.shadowColor = 'transparent';
@@ -455,9 +481,9 @@ export function ValetudoMapCanvas({
         else ctx.lineTo(px, py);
       }
       ctx.closePath();
-      ctx.fillStyle = 'rgba(255, 152, 0, 0.22)';
+      ctx.fillStyle = withAlpha(zoneColor, 0.22);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 152, 0, 0.9)';
+      ctx.strokeStyle = withAlpha(zoneColor, 0.9);
       ctx.lineWidth = SCALE;
       ctx.setLineDash([6, 3]);
       ctx.stroke();
@@ -471,9 +497,9 @@ export function ValetudoMapCanvas({
       const zy = Math.min(zc1.y, zc2.y);
       const zw = Math.abs(zc2.x - zc1.x);
       const zh = Math.abs(zc2.y - zc1.y);
-      ctx.fillStyle = 'rgba(255, 152, 0, 0.25)';
+      ctx.fillStyle = withAlpha(zoneColor, 0.25);
       ctx.fillRect(zx, zy, zw, zh);
-      ctx.strokeStyle = 'rgba(255, 152, 0, 0.9)';
+      ctx.strokeStyle = withAlpha(zoneColor, 0.9);
       ctx.lineWidth = SCALE;
       ctx.setLineDash([6, 3]);
       ctx.strokeRect(zx, zy, zw, zh);
@@ -625,6 +651,8 @@ export function ValetudoMapCanvas({
     chargerSize,
     pathWidth,
     mapRotate,
+    palette,
+    roomColors,
   ]);
 
   // Restrictions overlay is now drawn inside the main canvas effect above.

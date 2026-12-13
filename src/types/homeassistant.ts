@@ -57,7 +57,7 @@ export interface HassConfig {
   map_entity?: string;
   title?: string;
   type: string;
-  theme?: 'light' | 'dark' | 'custom';
+  theme?: 'light' | 'dark' | 'custom' | 'bento';
   custom_theme?: CustomThemeConfig;
   language?: 'en' | 'de' | 'ru' | 'pl' | 'it' | 'nl' | 'es' | 'zh' | 'he' | 'fr_FR' | 'ko';
   default_mode?: CleaningSelectionMode;

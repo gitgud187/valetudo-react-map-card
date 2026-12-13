@@ -384,6 +384,8 @@ export function ValetudoVacuumCard({ hass, config }: ValetudoVacuumCardProps) {
               pathWidth={config.path_width}
               mapMaxHeight={config.map_max_height}
               mapRotate={config.map_rotate}
+              palette={theme.map}
+              roomColors={config.room_colors}
               onSegmentClick={
                 !isRestrictionsMode && selectedMode === 'room'
                   ? (segId) => {
