@@ -20,16 +20,27 @@ interface UseValetudoMapResult {
   refetch: () => void;
 }
 
-export function useValetudoMap(hass: Hass, mapEntityId: string, vacuumState: string): UseValetudoMapResult {
+/** Loads the map on a timer while `active`; a card that is no longer on the page must not keep loading. */
+export function useValetudoMap(
+  hass: Hass,
+  mapEntityId: string,
+  vacuumState: string,
+  active = true
+): UseValetudoMapResult {
   const [mapData, setMapData] = useState<RawMapData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isFetching = useRef(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // hass is a new object on every state change in the house: read the latest one, but do not reload because of it
+  const hassRef = useRef(hass);
+  useEffect(() => {
+    hassRef.current = hass;
+  }, [hass]);
 
   const pollInterval = POLL_INTERVALS[vacuumState] ?? 5000;
 
   const fetchMap = useCallback(async () => {
     if (isFetching.current) return;
+    const hass = hassRef.current;
 
     const mapEntity = hass.states[mapEntityId];
     const entityPicture = mapEntity?.attributes?.entity_picture as string | undefined;
@@ -59,22 +70,26 @@ export function useValetudoMap(hass: Hass, mapEntityId: string, vacuumState: str
     } finally {
       isFetching.current = false;
     }
-  }, [hass, mapEntityId]);
+  }, [mapEntityId]);
+
+  const available = !!hass.states[mapEntityId]?.attributes?.entity_picture;
 
   useEffect(() => {
-    fetchMap();
-
-    const schedule = () => {
-      timerRef.current = setTimeout(() => {
-        fetchMap().finally(schedule);
-      }, pollInterval);
+    if (!active || !available) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () => {
+      void fetchMap().finally(() => {
+        if (!stopped) timer = setTimeout(load, pollInterval);
+      });
     };
-    schedule();
+    load();
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      stopped = true;
+      clearTimeout(timer);
     };
-  }, [fetchMap, pollInterval]);
+  }, [fetchMap, pollInterval, active, available]);
 
   return { mapData, error, refetch: fetchMap };
 }

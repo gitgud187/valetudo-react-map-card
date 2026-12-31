@@ -2,6 +2,9 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import type { RawMapData } from '../utils/ValetudoRawMapData';
 import type { VirtualWall, RestrictedZone, RestrictionsState, RestrictionTool } from '../types/valetudo';
 
+/** How long a saved copy is shown while the map does not confirm it. */
+const SNAPSHOT_MAX_AGE = 60_000;
+
 let _uid = 0;
 function uid(): string {
   return `r${++_uid}`;
@@ -54,7 +57,7 @@ interface UseRestrictionsOptions {
 
 export function useRestrictions({ mapData, active }: UseRestrictionsOptions) {
   // Snapshot of last successfully saved state — used to survive stale mapData (camera lag)
-  const savedSnapshotRef = useRef<{ walls: VirtualWall[]; zones: RestrictedZone[] } | null>(null);
+  const savedSnapshotRef = useRef<{ walls: VirtualWall[]; zones: RestrictedZone[]; at: number } | null>(null);
 
   const [state, setState] = useState<RestrictionsState>({
     walls: [],
@@ -67,7 +70,7 @@ export function useRestrictions({ mapData, active }: UseRestrictionsOptions) {
 
   // Load from mapData when entering restrictions mode (or when mapData updates while active)
   useEffect(() => {
-    if (!active || !mapData) return;
+    if (!mapData) return;
     const parsed = parseFromMapData(mapData);
 
     // Snapshot check is done outside setState so we can also clear savedDisplay reactively.
@@ -87,7 +90,9 @@ export function useRestrictions({ mapData, active }: UseRestrictionsOptions) {
           )
         );
 
-      if (!mapDataReflectsSave) {
+      // The robot may store a save differently, or it was changed elsewhere since: do not trust our copy for long
+      if (!mapDataReflectsSave && Date.now() - snap.at < SNAPSHOT_MAX_AGE) {
+        if (!active) return;
         // Camera still stale — keep showing saved snapshot
         setState((prev) => {
           if (prev.dirty || prev.selectedId !== null) return prev;
@@ -99,7 +104,7 @@ export function useRestrictions({ mapData, active }: UseRestrictionsOptions) {
       // Camera caught up — clear snapshot and remove optimistic savedDisplay
       savedSnapshotRef.current = null;
       setState((prev) => {
-        if (prev.dirty || prev.selectedId !== null) return prev;
+        if (!active || prev.dirty || prev.selectedId !== null) return { ...prev, savedDisplay: null };
         return {
           ...prev,
           walls: parsed.walls,
@@ -112,6 +117,7 @@ export function useRestrictions({ mapData, active }: UseRestrictionsOptions) {
       return;
     }
 
+    if (!active) return;
     setState((prev) => {
       if (prev.dirty || prev.selectedId !== null) return prev;
       return { ...prev, walls: parsed.walls, zones: parsed.zones, selectedId: null, dirty: false };
@@ -237,7 +243,7 @@ export function useRestrictions({ mapData, active }: UseRestrictionsOptions) {
     setState((prev) => {
       const snap = { walls: prev.walls, zones: prev.zones };
       // savedSnapshotRef: survives stale mapData on re-entry into edit mode
-      savedSnapshotRef.current = snap;
+      savedSnapshotRef.current = { ...snap, at: Date.now() };
       // savedDisplay: reactive — canvas shows optimistic walls while mapData is still stale
       return { ...prev, dirty: false, savedDisplay: snap };
     });

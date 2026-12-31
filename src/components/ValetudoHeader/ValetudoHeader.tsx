@@ -12,7 +12,7 @@ import '../Header/Header.scss';
 
 function formatCurrentArea(cm2: number): string {
   const m2 = cm2 / 10000;
-  return `${m2 < 10 ? m2.toFixed(1) : Math.round(m2)} м²`;
+  return `${m2 < 10 ? m2.toFixed(1) : Math.round(m2)} m²`;
 }
 
 interface ValetudoHeaderProps {

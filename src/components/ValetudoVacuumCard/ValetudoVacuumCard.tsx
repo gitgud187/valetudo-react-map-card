@@ -24,6 +24,8 @@ import './ValetudoVacuumCard.scss';
 interface ValetudoVacuumCardProps {
   hass: Hass;
   config: ValetudoHassConfig;
+  /** False while the element is not on the page. */
+  connected?: boolean;
 }
 
 /** Check if a HA callService error is a "service not found" error.
@@ -65,7 +67,7 @@ function parseSegments(attributes: Record<string, unknown>): RoomPosition[] {
     }));
 }
 
-export function ValetudoVacuumCard({ hass, config }: ValetudoVacuumCardProps) {
+export function ValetudoVacuumCard({ hass, config, connected = true }: ValetudoVacuumCardProps) {
   const entityIds = deriveValetudoEntityIds(config);
   const language = (config.language ?? 'en') as SupportedLanguage;
   const { t } = useTranslation(language);
@@ -194,14 +196,13 @@ export function ValetudoVacuumCard({ hass, config }: ValetudoVacuumCardProps) {
 
   const state = vacuumEntity?.state ?? 'docked';
   const [isRestrictionsMode, setIsRestrictionsMode] = useState(false);
-  const { mapData, error: mapError, refetch: refetchMap } = useValetudoMap(hass, entityIds.map, state);
+  const { mapData, error: mapError, refetch: refetchMap } = useValetudoMap(hass, entityIds.map, state, connected);
   const [cleanIterations, setCleanIterations] = useState(1);
 
   // When robot finishes and returns to dock — reset zone/mode so map is pannable
   useEffect(() => {
     if (state === 'docked' || state === 'idle') {
-      setSelectedMode('all');
-      setSelectedZone(null);
+      handleModeChange(config.default_mode ?? 'all');
       setIsRestrictionsMode(false);
     }
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -333,6 +334,9 @@ export function ValetudoVacuumCard({ hass, config }: ValetudoVacuumCardProps) {
 
   const handleCleanAction = () => {
     handleClean(selectedMode, selectedRooms, selectedZone, cleanIterations);
+    // Nothing picked yet, so nothing started: stay here, or a second press would clean everything
+    if (selectedMode === 'room' && selectedRooms.size === 0) return;
+    if (selectedMode === 'zone' && !selectedZone) return;
     setSelectedMode('all');
     setSelectedZone(null);
   };

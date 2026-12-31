@@ -38,13 +38,10 @@ const CONSUMABLE_MAX: Record<string, number> = {
   sensorCleaning: 1800, // 30 h
 };
 
-function formatMinutesRemaining(mins: number): string {
-  if (mins <= 0) return 'Заменить';
+function formatMinutesRemaining(mins: number, t: ConsumableRowProps['t']): string {
   const hours = Math.floor(mins / 60);
-  const minutes = mins % 60;
-  if (hours >= 10) return `${hours} ч`;
-  if (hours > 0) return `${hours} ч ${minutes} м`;
-  return `${minutes} м`;
+  if (hours > 0) return t('valetudo.time.hours_minutes', { h: String(hours), m: String(mins % 60) });
+  return t('valetudo.time.minutes', { m: String(mins) });
 }
 
 function formatSeconds(secs: number): string {
@@ -89,7 +86,7 @@ function ConsumableRow({ label, entity, maxKey, onReset, t }: ConsumableRowProps
       ? ''
       : isDepleted
         ? t('valetudo.panel.needs_replacement')
-        : t('valetudo.panel.remaining', { time: formatMinutesRemaining(mins) });
+        : t('valetudo.panel.remaining', { time: formatMinutesRemaining(mins, t) });
 
   return (
     <div className="consumable-row">

@@ -237,6 +237,8 @@ export function ValetudoMapCanvas({
     startPoint: { x: number; y: number };
   } | null>(null);
   const tapStartRef = useRef<{ x: number; y: number } | null>(null);
+  // where the last press began, to tell a click from the end of a drag
+  const pressStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const isTouchDevice = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
 
@@ -262,26 +264,36 @@ export function ValetudoMapCanvas({
     };
   }, []);
 
-  // Convert screen point → canvas pixel (accounting for zoom/pan/css scale)
-  const screenToCanvas = useCallback(
-    (screenX: number, screenY: number): { x: number; y: number } => {
-      const canvas = canvasRef.current;
-      if (!canvas) return { x: 0, y: 0 };
-      // Transformed rect includes zoom+pan (translate(pan) scale(zoom), origin center)
-      const rect = canvas.getBoundingClientRect();
-      // Untransformed CSS size
-      const cssW = rect.width / zoom;
-      const cssH = rect.height / zoom;
-      // Untransformed element top-left: rect.left = left + cssW/2*(1-zoom) + pan.x
-      const left = rect.left - pan.x - (cssW * (1 - zoom)) / 2;
-      const top = rect.top - pan.y - (cssH * (1 - zoom)) / 2;
-      // canvas CSS px → canvas logical px ratio
-      return {
-        x: (screenX - left) * (canvas.width / cssW),
-        y: (screenY - top) * (canvas.height / cssH),
-      };
+  // Convert screen point → canvas pixel. The canvas rect on screen already includes zoom and pan.
+  const screenToCanvas = useCallback((screenX: number, screenY: number): { x: number; y: number } => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (screenX - rect.left) * (canvas.width / rect.width),
+      y: (screenY - rect.top) * (canvas.height / rect.height),
+    };
+  }, []);
+
+  // Keep the zoomed map inside its box; at zoom 1 it is always centred
+  const clampPan = useCallback((p: { x: number; y: number }, z: number): { x: number; y: number } => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || z <= 1) return { x: 0, y: 0 };
+    const maxX = ((z - 1) * rect.width) / 2;
+    const maxY = ((z - 1) * rect.height) / 2;
+    return { x: Math.max(-maxX, Math.min(maxX, p.x)), y: Math.max(-maxY, Math.min(maxY, p.y)) };
+  }, []);
+
+  const zoomBy = useCallback(
+    (factor: number) => {
+      setZoom((prev) => {
+        const next = Math.min(8, prev * factor);
+        const nz = next < 1.001 ? 1 : next;
+        setPan((p) => clampPan(p, nz));
+        return nz;
+      });
     },
-    [zoom, pan]
+    [clampPan]
   );
 
   // Reset zoom/pan when mode or rotation changes
@@ -677,16 +689,11 @@ export function ValetudoMapCanvas({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      const delta = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-      setZoom((prev) => {
-        const nz = Math.min(8, Math.max(1, prev * delta));
-        if (nz <= 1) setPan({ x: 0, y: 0 });
-        return nz;
-      });
+      zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15);
     };
     container.addEventListener('wheel', onWheel, { passive: false });
     return () => container.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [zoomBy]);
 
   // ─── Pointer events: pan + zone drawing ────────────────────────────────────
   const handlePointerDown = useCallback(
@@ -697,11 +704,13 @@ export function ValetudoMapCanvas({
         // Two fingers → pinch zoom, cancel any pan/drag
         isDragging.current = false;
         isPanning.current = false;
+        tapStartRef.current = null;
         setDragStart(null);
         setDragCurrent(null);
         return;
       }
 
+      pressStartRef.current = { x: e.clientX, y: e.clientY };
       e.currentTarget.setPointerCapture(e.pointerId);
 
       if (mode === 'zone' && !isTouchDevice) {
@@ -746,6 +755,8 @@ export function ValetudoMapCanvas({
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      // Only pointers that went down on the map: a finger sliding on a button must not count as a second one
+      if (!activePointers.current.has(e.pointerId)) return;
       activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
       // Pinch zoom
@@ -753,8 +764,7 @@ export function ValetudoMapCanvas({
         const pts = Array.from(activePointers.current.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (lastPinchDist.current !== null) {
-          const delta = dist / lastPinchDist.current;
-          setZoom((z) => Math.min(8, Math.max(1, z * delta)));
+          zoomBy(dist / lastPinchDist.current);
         }
         lastPinchDist.current = dist;
         return;
@@ -775,16 +785,10 @@ export function ValetudoMapCanvas({
         const dx = e.clientX - lastPanPos.current.x;
         const dy = e.clientY - lastPanPos.current.y;
         lastPanPos.current = { x: e.clientX, y: e.clientY };
-        const container = containerRef.current;
-        if (!container) return;
-        const maxPan = ((zoom - 1) * container.getBoundingClientRect().width) / 2;
-        setPan((p) => ({
-          x: Math.max(-maxPan, Math.min(maxPan, p.x + dx)),
-          y: Math.max(-maxPan, Math.min(maxPan, p.y + dy)),
-        }));
+        setPan((p) => clampPan({ x: p.x + dx, y: p.y + dy }, zoom));
       }
     },
-    [mode, isTouchDevice, zoom, screenToCanvas]
+    [mode, isTouchDevice, zoom, zoomBy, clampPan, screenToCanvas]
   );
 
   const handlePointerUp = useCallback(
@@ -868,9 +872,39 @@ export function ValetudoMapCanvas({
     [mode, isTouchDevice, dragStart, screenToCanvas, canvasToMm, onZoneChange, restrictions, onRestrictionDrawn]
   );
 
+  // The system took the touch away: place and draw nothing
+  const handlePointerCancel = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    activePointers.current.delete(e.pointerId);
+    lastPinchDist.current = null;
+    tapStartRef.current = null;
+    isDragging.current = false;
+    isPanning.current = false;
+    lastPanPos.current = null;
+    setDragStart(null);
+    setDragCurrent(null);
+  }, []);
+
   // Room click / restrictions select
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
+      const press = pressStartRef.current;
+      if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) return; // end of a drag, not a click
+
+      // Touch: a tap brings the zone back after it was deleted
+      if (mode === 'zone' && isTouchDevice && !widgetZone && canvasRef.current) {
+        const canvas = canvasRef.current;
+        const pt = screenToCanvas(e.clientX, e.clientY);
+        const w = canvas.width * 0.3;
+        const h = canvas.height * 0.3;
+        setWidgetZone({
+          x: Math.max(0, Math.min(canvas.width - w, pt.x - w / 2)),
+          y: Math.max(0, Math.min(canvas.height - h, pt.y - h / 2)),
+          w,
+          h,
+        });
+        return;
+      }
+
       if (mode === 'restrictions' && restrictions && restrictions.tool === 'select' && onRestrictionSelect) {
         const pt = screenToCanvas(e.clientX, e.clientY);
         const { bb, pixelSize } = geoRef.current;
@@ -927,7 +961,7 @@ export function ValetudoMapCanvas({
       const segId = segLookupRef.current.get(`${mx},${my}`);
       if (segId !== undefined) onSegmentClick(segId);
     },
-    [mode, onSegmentClick, screenToCanvas, restrictions, onRestrictionSelect, mapRotate]
+    [mode, onSegmentClick, screenToCanvas, restrictions, onRestrictionSelect, mapRotate, isTouchDevice, widgetZone]
   );
 
   // ─── Widget zone drag handles ──────────────────────────────────────────────
@@ -1170,7 +1204,7 @@ export function ValetudoMapCanvas({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
     >
       <div
         className="valetudo-map-canvas__inner"
@@ -1420,7 +1454,7 @@ export function ValetudoMapCanvas({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              setZoom((z) => Math.min(8, z * 1.5));
+              zoomBy(1.5);
             }}
           >
             +
@@ -1429,14 +1463,7 @@ export function ValetudoMapCanvas({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              setZoom((prev) => {
-                const nz = Math.max(1, prev / 1.5);
-                if (nz <= 1) {
-                  setPan({ x: 0, y: 0 });
-                  return 1;
-                }
-                return nz;
-              });
+              zoomBy(1 / 1.5);
             }}
           >
             −

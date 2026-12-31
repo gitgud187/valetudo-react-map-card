@@ -118,6 +118,14 @@ class ValetudoVacuumMapCard extends HTMLElement {
     this.render();
   }
 
+  connectedCallback() {
+    this.render();
+  }
+
+  disconnectedCallback() {
+    this.render();
+  }
+
   private render() {
     if (!this._hass || !this._config || !this.shadowRoot) return;
 
@@ -135,7 +143,7 @@ class ValetudoVacuumMapCard extends HTMLElement {
     this._root.render(
       <React.StrictMode>
         <ErrorBoundary>
-          <ValetudoVacuumCard hass={this._hass} config={this._config} />
+          <ValetudoVacuumCard hass={this._hass} config={this._config} connected={this.isConnected} />
         </ErrorBoundary>
       </React.StrictMode>
     );
