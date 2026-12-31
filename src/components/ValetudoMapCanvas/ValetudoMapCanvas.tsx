@@ -148,6 +148,19 @@ interface MapGeometry {
   pixelSize: number;
 }
 
+/** Finger movement on screen → canvas px. The map can be narrower than its container; its own rect includes the zoom. */
+function dragDelta(
+  canvas: HTMLCanvasElement,
+  start: { x: number; y: number },
+  e: { clientX: number; clientY: number }
+) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    dx: (e.clientX - start.x) * (canvas.width / rect.width),
+    dy: (e.clientY - start.y) * (canvas.height / rect.height),
+  };
+}
+
 export function ValetudoMapCanvas({
   mapData,
   mode,
@@ -975,42 +988,32 @@ export function ValetudoMapCanvas({
     [widgetZone]
   );
 
-  const handleWidgetPointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!widgetDragRef.current || !canvasRef.current) return;
-      e.stopPropagation();
-      const { mode: dm, startPtr, startZone } = widgetDragRef.current;
-      const canvas = canvasRef.current;
-      const container = containerRef.current;
-      if (!container) return;
+  const handleWidgetPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!widgetDragRef.current || !canvasRef.current) return;
+    e.stopPropagation();
+    const { mode: dm, startPtr, startZone } = widgetDragRef.current;
+    const canvas = canvasRef.current;
+    const { dx, dy } = dragDelta(canvas, startPtr, e);
 
-      // screen delta → canvas px delta (accounting for zoom + canvas CSS scale)
-      const rect = container.getBoundingClientRect();
-      const cssToLogical = canvas.width / rect.width / zoom;
-      const dx = (e.clientX - startPtr.x) * cssToLogical;
-      const dy = (e.clientY - startPtr.y) * cssToLogical;
-
-      setWidgetZone((prev) => {
-        if (!prev) return prev;
-        const cw = canvas.width;
-        const ch = canvas.height;
-        if (dm === 'move') {
-          return {
-            ...prev,
-            x: Math.max(0, Math.min(cw - startZone.w, startZone.x + dx)),
-            y: Math.max(0, Math.min(ch - startZone.h, startZone.y + dy)),
-          };
-        } else {
-          // resize: bottom-right corner
-          const minSize = 20;
-          const newW = Math.max(minSize, Math.min(cw - startZone.x, startZone.w + dx));
-          const newH = Math.max(minSize, Math.min(ch - startZone.y, startZone.h + dy));
-          return { ...prev, w: newW, h: newH };
-        }
-      });
-    },
-    [zoom]
-  );
+    setWidgetZone((prev) => {
+      if (!prev) return prev;
+      const cw = canvas.width;
+      const ch = canvas.height;
+      if (dm === 'move') {
+        return {
+          ...prev,
+          x: Math.max(0, Math.min(cw - startZone.w, startZone.x + dx)),
+          y: Math.max(0, Math.min(ch - startZone.h, startZone.y + dy)),
+        };
+      } else {
+        // resize: bottom-right corner
+        const minSize = 20;
+        const newW = Math.max(minSize, Math.min(cw - startZone.x, startZone.w + dx));
+        const newH = Math.max(minSize, Math.min(ch - startZone.y, startZone.h + dy));
+        return { ...prev, w: newW, h: newH };
+      }
+    });
+  }, []);
 
   const handleWidgetPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -1059,39 +1062,31 @@ export function ValetudoMapCanvas({
     [pendingRestriction]
   );
 
-  const handlePendingPointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!pendingDragRef.current || !canvasRef.current) return;
-      e.stopPropagation();
-      const { mode: dm, startPtr, startItem } = pendingDragRef.current;
-      const canvas = canvasRef.current;
-      const container = containerRef.current;
-      if (!container) return;
-      const rect = container.getBoundingClientRect();
-      const cssToLogical = canvas.width / rect.width / zoom;
-      const dx = (e.clientX - startPtr.x) * cssToLogical;
-      const dy = (e.clientY - startPtr.y) * cssToLogical;
-      setPendingRestriction((prev) => {
-        if (!prev || prev.kind !== 'zone') return prev;
-        const cw = canvas.width;
-        const ch = canvas.height;
-        if (dm === 'move') {
-          return {
-            ...prev,
-            x: Math.max(0, Math.min(cw - startItem.w, startItem.x + dx)),
-            y: Math.max(0, Math.min(ch - startItem.h, startItem.y + dy)),
-          };
-        }
-        const minSize = 20;
+  const handlePendingPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pendingDragRef.current || !canvasRef.current) return;
+    e.stopPropagation();
+    const { mode: dm, startPtr, startItem } = pendingDragRef.current;
+    const canvas = canvasRef.current;
+    const { dx, dy } = dragDelta(canvas, startPtr, e);
+    setPendingRestriction((prev) => {
+      if (!prev || prev.kind !== 'zone') return prev;
+      const cw = canvas.width;
+      const ch = canvas.height;
+      if (dm === 'move') {
         return {
           ...prev,
-          w: Math.max(minSize, Math.min(cw - startItem.x, startItem.w + dx)),
-          h: Math.max(minSize, Math.min(ch - startItem.y, startItem.h + dy)),
+          x: Math.max(0, Math.min(cw - startItem.w, startItem.x + dx)),
+          y: Math.max(0, Math.min(ch - startItem.h, startItem.y + dy)),
         };
-      });
-    },
-    [zoom]
-  );
+      }
+      const minSize = 20;
+      return {
+        ...prev,
+        w: Math.max(minSize, Math.min(cw - startItem.x, startItem.w + dx)),
+        h: Math.max(minSize, Math.min(ch - startItem.y, startItem.h + dy)),
+      };
+    });
+  }, []);
 
   const handlePendingPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -1113,31 +1108,23 @@ export function ValetudoMapCanvas({
     [pendingRestriction]
   );
 
-  const handleWallEndpointPointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!wallEndpointDragRef.current || !canvasRef.current) return;
-      e.stopPropagation();
-      const { endpoint, startPtr, startPoint } = wallEndpointDragRef.current;
-      const canvas = canvasRef.current;
-      const container = containerRef.current;
-      if (!container) return;
-      const rect = container.getBoundingClientRect();
-      const cssToLogical = canvas.width / rect.width / zoom;
-      const dx = (e.clientX - startPtr.x) * cssToLogical;
-      const dy = (e.clientY - startPtr.y) * cssToLogical;
-      setPendingRestriction((prev) => {
-        if (!prev || prev.kind !== 'wall') return prev;
-        return {
-          ...prev,
-          [endpoint]: {
-            x: Math.max(0, Math.min(canvas.width, startPoint.x + dx)),
-            y: Math.max(0, Math.min(canvas.height, startPoint.y + dy)),
-          },
-        };
-      });
-    },
-    [zoom]
-  );
+  const handleWallEndpointPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!wallEndpointDragRef.current || !canvasRef.current) return;
+    e.stopPropagation();
+    const { endpoint, startPtr, startPoint } = wallEndpointDragRef.current;
+    const canvas = canvasRef.current;
+    const { dx, dy } = dragDelta(canvas, startPtr, e);
+    setPendingRestriction((prev) => {
+      if (!prev || prev.kind !== 'wall') return prev;
+      return {
+        ...prev,
+        [endpoint]: {
+          x: Math.max(0, Math.min(canvas.width, startPoint.x + dx)),
+          y: Math.max(0, Math.min(canvas.height, startPoint.y + dy)),
+        },
+      };
+    });
+  }, []);
 
   const handleWallEndpointPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
