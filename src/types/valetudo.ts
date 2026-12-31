@@ -61,6 +61,11 @@ export interface ValetudoHassConfig {
    * e.g. `max(200px, calc(100svh - 500px))`. Default: unset (fill width).
    */
   map_max_height?: number | string;
+  /**
+   * Fill the height of the parent element: the map takes the space the controls leave over.
+   * The parent needs a fixed height. Replaces `map_max_height`. Default: false.
+   */
+  fill_height?: boolean;
   /** Rotate the rendered map clockwise by 0/90/180/270 degrees. Default: 0. */
   map_rotate?: 0 | 90 | 180 | 270;
 }

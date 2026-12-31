@@ -382,7 +382,7 @@ export function ValetudoVacuumCard({ hass, config }: ValetudoVacuumCardProps) {
               robotSize={config.robot_size}
               chargerSize={config.charger_size}
               pathWidth={config.path_width}
-              mapMaxHeight={config.map_max_height}
+              mapMaxHeight={config.fill_height ? '100%' : config.map_max_height}
               mapRotate={config.map_rotate}
               palette={theme.map}
               roomColors={config.room_colors}

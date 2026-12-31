@@ -109,6 +109,7 @@ class ValetudoVacuumMapCard extends HTMLElement {
       throw new Error('valetudo-react-map-card: you need to define an entity (vacuum.*)');
     }
     this._config = config;
+    this.toggleAttribute('fill-height', config.fill_height === true);
     this.render();
   }
 
@@ -244,6 +245,7 @@ class ValetudoVacuumMapCard extends HTMLElement {
                 name: 'map_max_height',
                 selector: { number: { min: 200, max: 2000, step: 50, mode: 'slider' } },
               },
+              { name: 'fill_height', selector: { boolean: {} } },
               {
                 name: 'map_rotate',
                 selector: {
@@ -294,6 +296,7 @@ class ValetudoVacuumMapCard extends HTMLElement {
       path_width: 'Path line width',
       map_max_height: 'Max map height (px)',
       map_rotate: 'Map rotation',
+      fill_height: 'Fill the available height',
     };
 
     const helpers: Record<string, string> = {
@@ -308,6 +311,8 @@ class ValetudoVacuumMapCard extends HTMLElement {
       path_width: 'Multiplier for the robot travel path line width. Default: 1.0',
       map_max_height:
         'Cap the map display height (aspect ratio preserved). Leave empty for full width. In YAML a CSS length such as max(200px, calc(100svh - 500px)) also works.',
+      fill_height:
+        'Let the map take the height the controls leave over. Only for places with a fixed height, such as a panel or pop-up. Replaces the max map height.',
       map_rotate:
         'Rotate the map clockwise to fix sensor orientation. Room taps, zones and restrictions follow the rotation.',
     };

@@ -235,6 +235,7 @@ Add the following automations for vacuum event notifications. Replace `valetudo_
 | `valetudo_url`        | string | Optional | Robot's local URL (e.g. `http://192.168.0.xxx`) — enables direct REST save for restrictions and direct mapping start |
 | `manual_control_url`  | string | Optional | Shows a gamepad button in the header that opens this URL in a new tab (e.g. `https://valetudo.example.com/#/robot/manual_control`) |
 | `map_max_height`      | number \| string | Optional | Cap the map height. A number is px; in YAML a CSS length such as `max(200px, calc(100svh - 500px))` also works |
+| `fill_height`         | boolean          | Optional | Fill the height of the parent: the map takes what the controls leave over. The parent needs a fixed height (panel, pop-up). Replaces `map_max_height`. Default `false` |
 | `title`               | string | Optional | Custom card title                                                  |
 | `map_entity`          | string | Optional | Camera entity for the map (auto-detected if omitted)               |
 | `theme`               | string | `light`  | `light`, `dark`, `bento`, or `custom`                              |

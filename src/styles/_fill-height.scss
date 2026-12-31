@@ -1,0 +1,27 @@
+// fill_height: the card is as tall as its parent and the map takes what the controls leave over.
+// Everything hangs on the host attribute, so a card without the option is not touched.
+:host([fill-height]) {
+  display: block;
+  height: 100%;
+
+  #react-root,
+  .valetudo-vacuum-card,
+  .dreame-vacuum-card__container {
+    height: 100%;
+  }
+
+  .dreame-vacuum-card__container > * {
+    flex: none;
+  }
+
+  .dreame-vacuum-card__container > .valetudo-vacuum-card__map-placeholder,
+  .dreame-vacuum-card__container > .valetudo-map-canvas {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .valetudo-map-canvas__inner,
+  .valetudo-map-canvas__canvas {
+    height: 100%;
+  }
+}
